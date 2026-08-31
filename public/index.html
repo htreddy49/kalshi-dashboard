@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KXBTC15M — Kalshi Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0d0f18;
+  --surface:  #13162a;
+  --card:     #181b2e;
+  --border:   #242840;
+  --ink:      #e4e8f4;
+  --dim:      #7a84a8;
+  --muted:    #3d4266;
+  --green:    #00e87a;
+  --green-bg: rgba(0,232,122,.1);
+  --red:      #ff4f5e;
+  --red-bg:   rgba(255,79,94,.1);
+  --amber:    #ffb830;
+  --amber-bg: rgba(255,184,48,.1);
+  --blue:     #4d9fff;
+  --blue-bg:  rgba(77,159,255,.1);
+  --r: 10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+
+/* KEY OVERLAY */
+#key-overlay{position:fixed;inset:0;background:rgba(13,15,24,.96);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center}
+#key-overlay.hidden{display:none}
+.key-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;width:560px;max-width:90vw}
+.key-box h2{font-size:18px;font-weight:700;margin-bottom:6px}
+.key-box p{color:var(--dim);font-size:13px;line-height:1.6;margin-bottom:20px}
+.key-box textarea{
+  width:100%;height:160px;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:12px;
+  resize:vertical;outline:none;margin-bottom:14px
+}
+.key-box textarea:focus{border-color:var(--blue)}
+.key-box-btns{display:flex;gap:10px;justify-content:flex-end}
+.btn{padding:8px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s}
+.btn-primary{background:var(--green);color:#000}
+.btn-primary:hover{opacity:.85}
+.btn-skip{background:var(--surface);color:var(--dim);border:1px solid var(--border)}
+.key-err{color:var(--red);font-size:12px;margin-top:8px}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;
+  background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--green),#00a854);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#000}
+.brand-name{font-weight:700;font-size:14.5px}
+.brand-sub{font-size:10.5px;color:var(--dim);font-family:'JetBrains Mono',monospace;margin-top:-1px}
+.pills{display:flex;gap:6px;align-items:center}
+.pill{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;
+  font-size:10.5px;font-weight:700;border:1px solid var(--border);background:var(--card);
+  color:var(--dim);letter-spacing:.05em;text-transform:uppercase;transition:all .2s}
+.pill.live{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+.pill.err {border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.pill.warn{border-color:var(--amber);color:var(--amber);background:var(--amber-bg)}
+.pill-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.pill.live .pill-dot{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* LAYOUT */
+main{padding:18px 22px 48px;max-width:1380px;margin:0 auto}
+
+/* HERO */
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px}
+.sc-label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.sc-value{font-family:'JetBrains Mono',monospace;font-size:21px;font-weight:600;letter-spacing:-.5px;line-height:1}
+.sc-sub{font-size:11px;color:var(--dim);margin-top:5px}
+.sc.acct{border-color:rgba(77,159,255,.3)}
+.sc.target{border-color:rgba(77,159,255,.25)}
+
+/* GRID */
+.grid-main{display:grid;grid-template-columns:1fr 272px;gap:12px;margin-bottom:12px}
+@media(max-width:820px){.grid-main{grid-template-columns:1fr}}
+
+/* CHART */
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.chart-title{font-weight:600;font-size:13px}
+.chart-meta{font-size:11px;color:var(--dim);margin-top:2px}
+.zoom-btns{display:flex;gap:3px}
+.zbtn{padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;
+  border:1px solid var(--border);background:var(--surface);color:var(--dim);transition:all .15s}
+.zbtn.active{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.chart-wrap{position:relative;height:280px}
+
+/* SIDE */
+.side{display:flex;flex-direction:column;gap:10px}
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.qcard.yes-card{border-color:rgba(0,232,122,.3);background:linear-gradient(160deg,var(--card),rgba(0,232,122,.04))}
+.qcard.no-card {border-color:rgba(255,79,94,.3);background:linear-gradient(160deg,var(--card),rgba(255,79,94,.04))}
+.q-label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.q-price{font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;line-height:1;letter-spacing:-1px}
+.yes-card .q-price{color:var(--green)} .no-card .q-price{color:var(--red)}
+.q-row{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:7px}
+.q-row span{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.prob-bar{height:4px;border-radius:2px;background:var(--border);margin-top:10px;overflow:hidden}
+.prob-fill{height:100%;border-radius:2px;transition:width .5s}
+.prob-lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:3px}
+
+/* VERDICT */
+.verdict{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;flex:1}
+.v-label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+.v-badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.badge-yes{background:var(--green-bg);color:var(--green);border:1px solid rgba(0,232,122,.3)}
+.badge-no {background:var(--red-bg); color:var(--red); border:1px solid rgba(255,79,94,.3)}
+.badge-flat{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(255,184,48,.3)}
+.v-text{font-weight:700;font-size:14px}
+.v-sub{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.45}
+
+/* TABLES */
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:12px}
+.tc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.tc-title{font-weight:600;font-size:13px}
+.tc-sub{font-size:11px;color:var(--dim)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;padding:5px 10px 5px 0;font-size:10px;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:5px 10px 5px 0;border-bottom:1px solid rgba(36,40,64,.5);
+  font-family:'JetBrains Mono',monospace;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.empty{color:var(--dim);font-family:'Inter',sans-serif;text-align:center;padding:18px}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.res-yes{color:var(--green);font-weight:600} .res-no{color:var(--red);font-weight:600}
+
+/* ROWS CTRL */
+.rc{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+.rc select{background:var(--surface);border:1px solid var(--border);color:var(--ink);
+  border-radius:5px;padding:2px 7px;font-size:11.5px;font-family:'Inter',sans-serif}
+
+/* STATUS BAR */
+.sb{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:9px 15px;
+  background:var(--surface);border-top:1px solid var(--border);border-radius:var(--r);margin-top:4px;
+  font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace}
+.sb-item{display:flex;align-items:center;gap:5px}
+.sdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.sdot.ok{background:var(--green)} .sdot.err{background:var(--red)} .sdot.warn{background:var(--amber)}
+
+/* FLASH */
+@keyframes fup  {0%{background:rgba(0,232,122,.25)}100%{background:transparent}}
+@keyframes fdown{0%{background:rgba(255,79,94,.25)}100%{background:transparent}}
+.fup  {animation:fup   .7s ease-out}
+.fdown{animation:fdown .7s ease-out}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--muted);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- KEY SETUP OVERLAY -->
+<div id="key-overlay">
+  <div class="key-box">
+    <h2>🔑 Kalshi private key</h2>
+    <p>Checking connection to local proxy…</p>
+    <textarea id="key-input" style="display:none"></textarea>
+    <div id="key-err" class="key-err"></div>
+    <div id="key-box-btns" class="key-box-btns">
+      <button class="btn btn-skip" onclick="skipKey()">Skip (market data only)</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="logo">K</div>
+    <div>
+      <div class="brand-name">KXBTC15M — Live</div>
+      <div class="brand-sub">Kalshi BTC/USD 15-min prediction markets</div>
+    </div>
+  </div>
+  <div class="pills">
+    <div id="pill-kalshi" class="pill err"><span class="pill-dot"></span><span id="pill-kalshi-txt">KALSHI</span></div>
+    <div id="pill-btc"    class="pill err"><span class="pill-dot"></span><span id="pill-btc-txt">BTC REF</span></div>
+    <div id="pill-acct"  class="pill warn"><span class="pill-dot"></span><span id="pill-acct-txt">ACCOUNT</span></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="sc">
+      <div class="sc-label">Market</div>
+      <div id="h-ticker" class="sc-value" style="font-size:12.5px;line-height:1.4;font-family:'JetBrains Mono',monospace;letter-spacing:0">—</div>
+      <div class="sc-sub">KXBTC15M series</div>
+    </div>
+    <div class="sc target">
+      <div class="sc-label">Target Price</div>
+      <div id="h-target" class="sc-value">—</div>
+      <div id="h-target-sub" class="sc-sub">BTC at settlement</div>
+    </div>
+    <div class="sc">
+      <div class="sc-label">BTC Reference</div>
+      <div id="h-btc" class="sc-value" style="color:var(--blue)">—</div>
+      <div id="h-btc-delta" class="sc-sub">vs target</div>
+    </div>
+    <div class="sc">
+      <div class="sc-label">Closes In</div>
+      <div id="h-countdown" class="sc-value">—</div>
+      <div id="h-closes"   class="sc-sub">—</div>
+    </div>
+    <div class="sc">
+      <div class="sc-label">Volume</div>
+      <div id="h-vol" class="sc-value">—</div>
+      <div class="sc-sub">contracts</div>
+    </div>
+    <div class="sc acct">
+      <div class="sc-label">Account Balance</div>
+      <div id="h-balance" class="sc-value" style="color:var(--blue)">—</div>
+      <div class="sc-sub">Kalshi portfolio</div>
+    </div>
+  </div>
+
+  <!-- CHART + SIDE -->
+  <div class="grid-main">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">YES price — <span id="chart-lbl">KXBTC15M</span></div>
+          <div class="chart-meta">Kalshi market data · polling every 5 s</div>
+        </div>
+        <div class="zoom-btns">
+          <button class="zbtn" onclick="setZoom(5)">5m</button>
+          <button class="zbtn" onclick="setZoom(15)">15m</button>
+          <button class="zbtn active" onclick="setZoom(60)">60m</button>
+          <button class="zbtn" onclick="setZoom(240)">4h</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+    </div>
+
+    <div class="side">
+      <div class="qcard yes-card">
+        <div class="q-label">YES</div>
+        <div id="q-yes" class="q-price">—¢</div>
+        <div class="q-row"><div>Bid</div><span id="q-yes-bid">—</span></div>
+        <div class="q-row"><div>Ask</div><span id="q-yes-ask">—</span></div>
+        <div class="q-row"><div>Spread</div><span id="q-yes-spread">—</span></div>
+      </div>
+      <div class="qcard no-card">
+        <div class="q-label">NO</div>
+        <div id="q-no" class="q-price">—¢</div>
+        <div class="q-row"><div>Bid</div><span id="q-no-bid">—</span></div>
+        <div class="q-row"><div>Ask</div><span id="q-no-ask">—</span></div>
+        <div class="q-row"><div>Spread</div><span id="q-no-spread">—</span></div>
+      </div>
+      <div class="qcard">
+        <div class="q-label">Implied probability</div>
+        <div class="prob-bar"><div id="prob-fill" class="prob-fill" style="width:50%;background:var(--green)"></div></div>
+        <div class="prob-lbls"><span id="prob-yes">YES —¢</span><span id="prob-no">NO —¢</span></div>
+      </div>
+      <div class="verdict">
+        <div class="v-label">Market signal</div>
+        <div id="v-badge" class="v-badge badge-flat">—</div>
+        <div id="v-text"  class="v-text">Awaiting data</div>
+        <div id="v-sub"   class="v-sub">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSITIONS (auth) -->
+  <div class="tcard">
+    <div class="tc-head">
+      <div><div class="tc-title">Open positions</div><div id="pos-count" class="tc-sub">Connect account to view</div></div>
+    </div>
+    <div class="tw">
+      <table><thead><tr><th>Market</th><th>YES contracts</th><th>NO contracts</th><th>Exposure</th><th>Realized P&L</th></tr></thead>
+      <tbody id="pos-body"><tr><td colspan="5" class="empty">Paste your private key to enable account data</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- FILLS (auth) -->
+  <div class="tcard">
+    <div class="tc-head">
+      <div><div class="tc-title">Recent fills</div><div id="fills-count" class="tc-sub">Connect account to view</div></div>
+    </div>
+    <div class="tw">
+      <table><thead><tr><th>Time</th><th>Market</th><th>Side</th><th>Price</th><th>Qty</th></tr></thead>
+      <tbody id="fills-body"><tr><td colspan="5" class="empty">Paste your private key to enable account data</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- LIVE TICKS -->
+  <div class="tcard">
+    <div class="tc-head">
+      <div><div class="tc-title">Live ticks — <span id="tick-lbl">current market</span></div>
+           <div id="tick-count" class="tc-sub">Waiting…</div></div>
+    </div>
+    <div class="tw">
+      <table><thead><tr><th>Time</th><th>BTC ref</th><th>vs target</th><th>YES bid</th><th>YES ask</th><th>NO bid</th><th>NO ask</th><th>Mid</th></tr></thead>
+      <tbody id="tick-body"><tr><td colspan="8" class="empty">Live ticks will appear here…</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- RECENT MARKETS -->
+  <div class="tcard">
+    <div class="tc-head">
+      <div><div class="tc-title">Recent markets — KXBTC15M</div><div id="recent-count" class="tc-sub">Loading…</div></div>
+      <div class="rc">Show<select id="recent-limit"><option value="50" selected>50</option><option value="100">100</option><option value="200">200</option></select>rows</div>
+    </div>
+    <div class="tw" style="max-height:360px;overflow-y:auto">
+      <table><thead><tr><th>Closed</th><th>Market</th><th>Target</th><th>Final YES</th><th>Result</th><th>Volume</th></tr></thead>
+      <tbody id="recent-body"><tr><td colspan="6" class="empty">Fetching…</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="sb">
+    <div class="sb-item"><div id="sd-k" class="sdot err"></div>Kalshi: <span id="sd-k-age">never</span></div>
+    <div class="sb-item"><div id="sd-b" class="sdot err"></div>BTC ref: <span id="sd-b-age">never</span></div>
+    <div class="sb-item"><div id="sd-a" class="sdot warn"></div>Account: <span id="sd-a-age">not connected</span></div>
+    <div class="sb-item">Poll: Kalshi 5 s · BTC 3 s · Account 30 s</div>
+    <div class="sb-item">Session: <span id="sd-start">—</span></div>
+  </div>
+
+</main>
+
+<script>
+// ── constants ─────────────────────────────────────────────────────────────
+const API_KEY_ID   = 'a89ef133-51b6-4817-8992-7ab03b6120ae';
+const BASE         = 'https://external-api.kalshi.com/trade-api/v2';
+const PROXY_BASE   = '/api/kalshi';  // Vercel serverless  // signed by dashboard.py
+const COINBASE     = 'https://api.exchange.coinbase.com/products/BTC-USD/ticker';
+const SERIES       = 'KXBTC15M';
+const KALSHI_MS    = 5000;
+const BTC_MS       = 3000;
+const ACCOUNT_MS   = 30000;
+
+// ── state ─────────────────────────────────────────────────────────────────
+const state = {
+  market: null, ticks: [], lastBtc: null,
+  kAge: null, bAge: null, aAge: null,
+  zoom: 60, start: new Date(),
+  authed: false, historyLoaded: false,
+};
+
+const $ = id => document.getElementById(id);
+const fmtBtc = n => n == null ? '—' : '$' + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const shortDate = iso => iso ? new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '—';
+const ago = ms => ms == null ? 'never' : ms < 4000 ? 'just now' : Math.round(ms/1000)+'s ago';
+
+// ── RSA-PSS auth ──────────────────────────────────────────────────────────
+let _privKey = null;
+
+async function loadKey(pem) {
+  pem = pem.trim();
+  // Strip PEM headers and all whitespace to get raw base64
+  const b64 = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  let der;
+  try { der = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+  catch(e) { return false; }
+
+  // Helper: DER length encoding
+  function encLen(n) {
+    if (n < 0x80) return [n];
+    const b = []; let v = n;
+    while (v > 0) { b.unshift(v & 0xff); v >>= 8; }
+    return [0x80 | b.length, ...b];
+  }
+
+  // Try PKCS#8 directly first (-----BEGIN PRIVATE KEY-----)
+  try {
+    _privKey = await crypto.subtle.importKey('pkcs8', der,
+      {name:'RSA-PSS', hash:'SHA-256'}, false, ['sign']);
+    return true;
+  } catch(_) {}
+
+  // PKCS#1 → PKCS#8 wrapping (-----BEGIN RSA PRIVATE KEY-----)
+  // Correct ASN.1 PKCS#8 structure:
+  //   SEQUENCE {
+  //     INTEGER 0                                     (version)
+  //     SEQUENCE { OID rsaEncryption, NULL }          (algorithm)
+  //     OCTET STRING { <PKCS#1 DER bytes> }           (privateKey)
+  //   }
+  const ver = [0x02, 0x01, 0x00];
+  const alg = [0x30, 0x0d,
+    0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01,
+    0x05, 0x00];
+  const privOct = [0x04, ...encLen(der.length), ...der];
+  const inner   = [...ver, ...alg, ...privOct];
+  const pkcs8   = new Uint8Array([0x30, ...encLen(inner.length), ...inner]);
+
+  try {
+    _privKey = await crypto.subtle.importKey('pkcs8', pkcs8,
+      {name:'RSA-PSS', hash:'SHA-256'}, false, ['sign']);
+    return true;
+  } catch(e) {
+    console.error('Key import failed:', e);
+    return false;
+  }
+}
+
+async function kalshiSign(method, path) {
+  if (!_privKey) return null;
+  const ts  = Math.floor(Date.now()/1000).toString();
+  const msg = new TextEncoder().encode(ts + method + path);
+  const sig = await crypto.subtle.sign({name:'RSA-PSS',saltLength:32}, _privKey, msg);
+  return {
+    'Kalshi-Access-Key':       API_KEY_ID,
+    'Kalshi-Access-Signature': btoa(String.fromCharCode(...new Uint8Array(sig))),
+    'Kalshi-Access-Timestamp': ts,
+    'Content-Type': 'application/json',
+  };
+}
+
+// Authenticated calls go through the local proxy (dashboard.py signs them server-side)
+async function kalshiFetch(path) {
+  const r = await fetch(PROXY_BASE + path);
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// ── Proxy health check — auto-connect if dashboard.py is running ─────────────
+(async function checkProxy() {
+  try {
+    await kalshiFetch('/portfolio/balance');
+    state.authed = true;
+    $('key-overlay').classList.add('hidden');
+    startAccountPolling();
+  } catch(e) {
+    // Proxy not reachable — show overlay with instructions instead
+    $('key-input').style.display = 'none';
+    $('key-box-btns').style.display = 'none';
+    document.querySelector('.key-box h2').textContent = '⚠️ Start the proxy server';
+    document.querySelector('.key-box p').innerHTML =
+      'Run this command in your terminal, then refresh:<br><br>' +
+      '<code style="display:block;background:#0d0f18;padding:10px 14px;border-radius:6px;' +
+      'font-family:monospace;font-size:12px;color:#00e87a;margin-top:4px;">' +
+      'cd ~/Downloads/test-bot &amp;&amp; python3 dashboard.py</code><br>' +
+      'Then open <strong>http://localhost:8765</strong> in Chrome (not the file directly).';
+    document.querySelector('.btn-skip').textContent = 'Continue without account data';
+    document.querySelector('.btn-skip').onclick = () => {
+      $('key-overlay').classList.add('hidden');
+      setPill('pill-acct','pill-acct-txt','warn','NO AUTH');
+    };
+  }
+})();
+
+// ── Chart ──────────────────────────────────────────────────────────────────
+Chart.defaults.color = '#7a84a8';
+Chart.defaults.borderColor = '#242840';
+
+const chart = new Chart($('main-chart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      {label:'YES ask (¢)',data:[],borderColor:'#00e87a',backgroundColor:'rgba(0,232,122,0.07)',
+       borderWidth:2,pointRadius:0,tension:0.25,fill:true,yAxisID:'y'},
+      {label:'NO ask (¢)', data:[],borderColor:'#ff4f5e',backgroundColor:'transparent',
+       borderWidth:1.5,pointRadius:0,tension:0.25,fill:false,yAxisID:'y',borderDash:[4,3]},
+    ],
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y!=null?c.parsed.y.toFixed(1)+'¢':'—')}},
+    },
+    scales:{
+      x:{grid:{color:'#1e2138'},ticks:{maxTicksLimit:8,font:{family:'JetBrains Mono',size:10}}},
+      y:{position:'left',min:0,max:100,grid:{color:'#1e2138'},
+         ticks:{font:{family:'JetBrains Mono',size:10},callback:v=>v+'¢'},
+         title:{display:true,text:'Price (cents)',font:{size:10}}},
+    },
+  },
+});
+
+function setZoom(z){
+  state.zoom=z;
+  document.querySelectorAll('.zbtn').forEach(b=>b.classList.toggle('active',
+    (z===240 && b.textContent==='4h') || b.textContent===z+'m'));
+  updateChart();
+}
+
+function updateChart(){
+  const cutoff = Date.now() - state.zoom*60000;
+  const vis = state.ticks.filter(t=>t.ts>=cutoff);
+  const t = n => new Date(n).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  chart.data.labels = vis.map(v=>t(v.ts));
+  chart.data.datasets[0].data = vis.map(v=>v.yesAsk!=null?v.yesAsk:null);
+  chart.data.datasets[1].data = vis.map(v=>v.noAsk !=null?v.noAsk :null);
+  chart.update('none');
+}
+
+// ── Pill helper ────────────────────────────────────────────────────────────
+function setPill(id,txtId,state_,label){
+  const el=$(id); el.className='pill '+state_; $(txtId).textContent=label;
+}
+
+// ── Load historical price data for chart ──────────────────────────────────
+async function loadHistory(ticker){
+  if(state.historyLoaded) return;
+  try{
+    // Kalshi candlestick history for the current market
+    const r = await fetch(`${BASE}/markets/${ticker}/history?limit=500`);
+    if(!r.ok) return;
+    const d = await r.json();
+    const hist = d.history || [];
+    if(!hist.length) return;
+    // history entries: {yes_ask, yes_bid, no_ask, no_bid, ts (epoch ms or ISO)}
+    const newTicks = hist.map(h => ({
+      ts:     typeof h.ts === 'number' ? h.ts : new Date(h.ts).getTime(),
+      yesAsk: h.yes_ask ?? null,
+      yesBid: h.yes_bid ?? null,
+      noAsk:  h.no_ask  ?? null,
+      noBid:  h.no_bid  ?? null,
+      btc:    null,
+    })).filter(t => isFinite(t.ts) && t.yesAsk != null);
+    if(!newTicks.length) return;
+    // Prepend history (don't duplicate what we already have)
+    const earliest = state.ticks.length ? state.ticks[0].ts : Infinity;
+    const fresh = newTicks.filter(t => t.ts < earliest);
+    state.ticks = [...fresh, ...state.ticks];
+    state.historyLoaded = true;
+    updateChart();
+    console.log(`Loaded ${fresh.length} historical ticks for ${ticker}`);
+  } catch(e){ console.warn('History load failed:', e); }
+}
+
+// ── Kalshi public market fetch ─────────────────────────────────────────────
+async function fetchKalshi(){
+  try{
+    let r = await fetch(`${BASE}/markets?series_ticker=${SERIES}&status=open&limit=5`);
+    let d = await r.json(); let ms = d.markets||[];
+    if(!ms.length){
+      r = await fetch(`${BASE}/markets?series_ticker=${SERIES}&status=initialized&limit=5`);
+      d = await r.json(); ms = d.markets||[];
+    }
+    if(!ms.length) return;
+    ms.sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
+    const m = ms[0];
+    // First time we see a market, load its history
+    if(m.ticker && (!state.market || state.market.ticker !== m.ticker)){
+      state.historyLoaded = false;
+      loadHistory(m.ticker);
+    }
+    state.market=m; state.kAge=Date.now();
+    renderHero(m); renderQuotes(m);
+    // Add current tick (use detail endpoint values if list has nulls)
+    const ya = m.yes_ask ?? null, yb = m.yes_bid ?? null;
+    const na = m.no_ask  ?? null, nb = m.no_bid  ?? null;
+    state.ticks.push({ts:Date.now(),yesAsk:ya,yesBid:yb,noAsk:na,noBid:nb,btc:state.lastBtc});
+    updateChart();
+    setPill('pill-kalshi','pill-kalshi-txt','live','KALSHI');
+    $('sd-k').className='sdot ok';
+  } catch{ setPill('pill-kalshi','pill-kalshi-txt','err','KALSHI'); $('sd-k').className='sdot err'; }
+}
+
+function renderHero(m){
+  const tgt = m.floor_strike;
+  $('h-ticker').textContent = m.ticker||'—';
+  $('h-target').textContent = tgt!=null?'$'+Number(tgt).toLocaleString():'—';
+  $('h-vol').textContent    = m.volume!=null?Number(m.volume).toLocaleString():'—';
+  $('h-closes').textContent = m.close_time?'closes '+shortDate(m.close_time):'—';
+  $('chart-lbl').textContent= m.ticker||'KXBTC15M';
+  $('tick-lbl').textContent = m.ticker||'current market';
+  if(state.lastBtc!=null&&tgt!=null){
+    const d=state.lastBtc-tgt, s=d>=0?'+':'';
+    $('h-btc-delta').textContent=s+'$'+Math.abs(d).toLocaleString('en-US',{maximumFractionDigits:0})+' vs $'+Number(tgt).toLocaleString();
+    $('h-btc-delta').style.color=d>=0?'var(--green)':'var(--red)';
+  }
+}
+
+function renderQuotes(m){
+  const ya=m.yes_ask,yb=m.yes_bid,na=m.no_ask,nb=m.no_bid;
+  $('q-yes').textContent     = ya!=null?ya+'¢':'—¢';
+  $('q-yes-bid').textContent = yb!=null?yb+'¢':'—';
+  $('q-yes-ask').textContent = ya!=null?ya+'¢':'—';
+  $('q-yes-spread').textContent=(ya!=null&&yb!=null)?(ya-yb)+'¢':'—';
+  $('q-no').textContent      = na!=null?na+'¢':'—¢';
+  $('q-no-bid').textContent  = nb!=null?nb+'¢':'—';
+  $('q-no-ask').textContent  = na!=null?na+'¢':'—';
+  $('q-no-spread').textContent=(na!=null&&nb!=null)?(na-nb)+'¢':'—';
+  if(ya!=null){
+    const pct=Math.min(100,Math.max(0,ya));
+    $('prob-fill').style.width=pct+'%';
+    $('prob-fill').style.background=pct>=50?'var(--green)':'var(--red)';
+    $('prob-yes').textContent='YES '+pct+'¢';
+    $('prob-no').textContent ='NO '+(100-pct)+'¢';
+    const vb=$('v-badge'), vt=$('v-text'), vs=$('v-sub');
+    const tgt=state.market?.floor_strike; const btc=state.lastBtc;
+    if(ya>=60){vb.className='v-badge badge-yes';vb.textContent='LEAN YES';vt.textContent='Market favors YES';}
+    else if(ya<=40){vb.className='v-badge badge-no';vb.textContent='LEAN NO';vt.textContent='Market favors NO';}
+    else{vb.className='v-badge badge-flat';vb.textContent='NEUTRAL';vt.textContent='Market is 50/50';}
+    let sub='YES at '+ya+'¢.';
+    if(btc!=null&&tgt!=null){const d=btc-tgt;sub+=' BTC '+(d>=0?'+':'')+'$'+d.toLocaleString('en-US',{maximumFractionDigits:0})+' vs target.';}
+    vs.textContent=sub;
+  }
+}
+
+// ── BTC reference fetch ───────────────────────────────────────────────────
+async function fetchBtc(){
+  try{
+    const d=await(await fetch(COINBASE)).json();
+    const p=parseFloat(d.price); if(!isFinite(p)) return;
+    const prev=state.lastBtc; state.lastBtc=p; state.bAge=Date.now();
+    const el=$('h-btc');
+    el.textContent=fmtBtc(p);
+    if(prev!=null&&p!==prev){
+      el.classList.remove('fup','fdown'); void el.offsetWidth;
+      el.classList.add(p>prev?'fup':'fdown');
+      el.style.color=p>prev?'var(--green)':'var(--red)';
+      setTimeout(()=>{el.style.color='var(--blue)'},800);
+    }
+    if(state.market?.floor_strike!=null){
+      const d2=p-state.market.floor_strike, s=d2>=0?'+':'';
+      $('h-btc-delta').textContent=s+'$'+Math.abs(d2).toLocaleString('en-US',{maximumFractionDigits:0})+' vs $'+Number(state.market.floor_strike).toLocaleString();
+      $('h-btc-delta').style.color=d2>=0?'var(--green)':'var(--red)';
+    }
+    if(state.ticks.length) state.ticks[state.ticks.length-1].btc=p;
+    setPill('pill-btc','pill-btc-txt','live','BTC REF'); $('sd-b').className='sdot ok';
+  } catch{ setPill('pill-btc','pill-btc-txt','err','BTC REF'); $('sd-b').className='sdot err'; }
+}
+
+// ── Account (authenticated) ───────────────────────────────────────────────
+async function fetchBalance(){
+  try{
+    const d=await kalshiFetch('/portfolio/balance');
+    if(d.balance!=null){
+      $('h-balance').textContent='$'+(d.balance/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      state.aAge=Date.now(); $('sd-a').className='sdot ok'; $('sd-a-age').textContent='just now';
+      setPill('pill-acct','pill-acct-txt','live','ACCOUNT');
+    }
+  } catch(e){ setPill('pill-acct','pill-acct-txt','err','AUTH ERR'); $('sd-a').className='sdot err'; }
+}
+
+async function fetchPositions(){
+  try{
+    const d=await kalshiFetch('/portfolio/positions?settlement_status=unsettled&limit=25');
+    const pos=d.market_positions||[];
+    $('pos-count').textContent=pos.length?pos.length+' position'+(pos.length!==1?'s':''):'No open positions';
+    $('pos-body').innerHTML=pos.length?pos.map(p=>{
+      const ex=p.market_exposure!=null?'$'+(p.market_exposure/100).toFixed(2):'—';
+      const pl=p.realized_pnl!=null?(p.realized_pnl>=0?'+':'')+'$'+(p.realized_pnl/100).toFixed(2):'—';
+      const plc=p.realized_pnl==null?'':(p.realized_pnl>=0?'pos':'neg');
+      return`<tr><td style="font-size:11px;color:var(--dim)">${p.ticker||'—'}</td><td>${p.position??'—'}</td><td>${p.no_position??'—'}</td><td>${ex}</td><td class="${plc}">${pl}</td></tr>`;
+    }).join(''):'<tr><td colspan="5" class="empty">No open positions</td></tr>';
+  } catch(e){ $('pos-body').innerHTML='<tr><td colspan="5" class="empty">Error: '+e.message+'</td></tr>'; }
+}
+
+async function fetchFills(){
+  try{
+    const d=await kalshiFetch('/portfolio/fills?limit=25');
+    const fills=d.fills||[];
+    $('fills-count').textContent=fills.length?fills.length+' recent fill'+(fills.length!==1?'s':''):'No recent fills';
+    $('fills-body').innerHTML=fills.length?fills.map(f=>{
+      const side=f.side||'—';
+      const sc=side==='yes'?'res-yes':side==='no'?'res-no':'';
+      const price=f.yes_price!=null?f.yes_price+'¢':'—';
+      return`<tr><td>${shortDate(f.created_time)}</td><td style="font-size:11px;color:var(--dim)">${f.ticker||'—'}</td><td class="${sc}">${side.toUpperCase()}</td><td>${price}</td><td>${f.count??'—'}</td></tr>`;
+    }).join(''):'<tr><td colspan="5" class="empty">No recent fills</td></tr>';
+  } catch(e){ $('fills-body').innerHTML='<tr><td colspan="5" class="empty">Error: '+e.message+'</td></tr>'; }
+}
+
+function startAccountPolling(){
+  fetchBalance(); fetchPositions(); fetchFills();
+  setInterval(fetchBalance,  ACCOUNT_MS);
+  setInterval(fetchPositions,ACCOUNT_MS);
+  setInterval(fetchFills,    ACCOUNT_MS);
+}
+
+// ── Tick table ────────────────────────────────────────────────────────────
+function updateTickTable(){
+  const rows=[...state.ticks].reverse().slice(0,40).filter(t=>t.yesAsk!=null);
+  const tgt=state.market?.floor_strike;
+  $('tick-count').textContent=rows.length?rows.length+' ticks · updates every 2 s':'Waiting for data…';
+  $('tick-body').innerHTML=rows.length?rows.map(t=>{
+    const d=t.btc!=null&&tgt!=null?t.btc-tgt:null;
+    const ds=d!=null?(d>=0?'+':'')+'$'+Math.abs(d).toLocaleString('en-US',{maximumFractionDigits:0}):'—';
+    const dc=d==null?'':(d>=0?'pos':'neg');
+    const ts=new Date(t.ts).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    const mid=t.yesAsk!=null&&t.yesBid!=null?((t.yesAsk+t.yesBid)/2).toFixed(1)+'¢':'—';
+    return`<tr><td>${ts}</td><td>${t.btc!=null?fmtBtc(t.btc):'—'}</td><td class="${dc}">${ds}</td><td>${t.yesBid!=null?t.yesBid+'¢':'—'}</td><td>${t.yesAsk!=null?t.yesAsk+'¢':'—'}</td><td>${t.noBid!=null?t.noBid+'¢':'—'}</td><td>${t.noAsk!=null?t.noAsk+'¢':'—'}</td><td>${mid}</td></tr>`;
+  }).join(''):'<tr><td colspan="8" class="empty">Live ticks will appear here…</td></tr>';
+}
+
+// ── Countdown ──────────────────────────────────────────────────────────────
+function updateCountdown(){
+  if(!state.market?.close_time) return;
+  const ms=new Date(state.market.close_time)-Date.now();
+  if(ms<=0){$('h-countdown').textContent='SETTLED';return;}
+  const m=Math.floor(ms/60000),s=Math.floor((ms%60000)/1000);
+  $('h-countdown').textContent=`${m}:${String(s).padStart(2,'0')}`;
+  $('h-countdown').style.color=ms<120000?'var(--red)':ms<300000?'var(--amber)':'var(--ink)';
+}
+
+// ── Ages ───────────────────────────────────────────────────────────────────
+function updateAges(){
+  $('sd-k-age').textContent=ago(state.kAge?Date.now()-state.kAge:null);
+  $('sd-b-age').textContent=ago(state.bAge?Date.now()-state.bAge:null);
+  if(state.aAge) $('sd-a-age').textContent=ago(Date.now()-state.aAge);
+  $('sd-start').textContent=state.start.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false});
+}
+
+// ── Recent settled markets ─────────────────────────────────────────────────
+async function fetchRecent(){
+  const lim=parseInt($('recent-limit').value)||50;
+  try{
+    const d=await(await fetch(`${BASE}/markets?series_ticker=${SERIES}&status=settled&limit=${lim}`)).json();
+    const ms=(d.markets||[]).sort((a,b)=>new Date(b.close_time)-new Date(a.close_time));
+    $('recent-count').textContent=ms.length+' settled market'+(ms.length!==1?'s':'');
+    $('recent-body').innerHTML=ms.length?ms.map(m=>{
+      const tgt=m.floor_strike!=null?'$'+Number(m.floor_strike).toLocaleString():'—';
+      const yp=m.last_price!=null?m.last_price+'¢':(m.yes_ask!=null?m.yes_ask+'¢':'—');
+      const res=m.result||m.settlement_value;
+      const isY=res==='yes'||res==='Yes'||res==='YES'||res===1;
+      const isN=res==='no'||res==='No'||res==='NO'||res===0;
+      const rb=isY?'<span class="res-yes">YES ✓</span>':isN?'<span class="res-no">NO ✗</span>':(res||'—');
+      return`<tr><td>${shortDate(m.close_time)}</td><td style="font-size:11px;color:var(--dim)">${m.ticker||'—'}</td><td>${tgt}</td><td>${yp}</td><td>${rb}</td><td style="color:var(--dim)">${m.volume!=null?Number(m.volume).toLocaleString():'—'}</td></tr>`;
+    }).join(''):'<tr><td colspan="6" class="empty">No settled markets found.</td></tr>';
+  }catch{ $('recent-count').textContent='Failed to load'; }
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+fetchBtc(); fetchKalshi(); fetchRecent();
+setInterval(fetchKalshi,  KALSHI_MS);
+setInterval(fetchBtc,     BTC_MS);
+setInterval(updateCountdown, 250);
+setInterval(updateAges,      1000);
+setInterval(updateTickTable, 2000);
+setInterval(fetchRecent,     60000);
+$('recent-limit').addEventListener('change', fetchRecent);
+setInterval(()=>{ const c=Date.now()-4*3600000; state.ticks=state.ticks.filter(t=>t.ts>=c); }, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/kalshi/:path*", "destination": "/api/proxy" }
+  ]
+}

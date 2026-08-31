@@ -1,0 +1,8 @@
+secrets/
+*.pem
+*.key
+.env
+.env.local
+__pycache__/
+*.pyc
+.vercel/
